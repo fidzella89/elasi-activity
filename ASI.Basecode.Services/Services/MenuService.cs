@@ -148,6 +148,76 @@ namespace ASI.Basecode.Services.Services
             }
         }
 
+        /// <summary>
+        /// Update method for menu.
+        /// </summary>
+        /// <param name="inputRequest"></param>
+        /// <param name="userId"></param>
+        /// <returns>Status Code</returns>
+        public int UpdateMenu(MenuRequestViewModel inputRequest, int userId)
+        {
+            try
+            {
+                // Check if the menu exists
+                var existingMenu = menuRepository.GetMenuById(inputRequest.ID);
+                if (existingMenu == null)
+                {
+                    return AppConstants.CrudStatusCodes.DoesNotExist;
+                }
+
+                // Check for unique constraint (name should be unique except for the current record)
+                var checkUnique = menuRepository.CheckUniqueMenu(inputRequest.ID, inputRequest.Name);
+                if (checkUnique == -2) // Duplicate exists
+                {
+                    return AppConstants.CrudStatusCodes.DuplicateExist;
+                }
+
+                // Validate input
+                if (!CheckMenuRequestInput(inputRequest))
+                {
+                    return AppConstants.CrudStatusCodes.DoesNotExist;
+                }
+
+                // Get the original values for logging
+                var originalValues = new Dictionary<string, List<string>>();
+                if (existingMenu.MenuName != inputRequest.Name)
+                {
+                    originalValues["MenuName"] = new List<string> { existingMenu.MenuName, inputRequest.Name };
+                }
+                if (existingMenu.MenuDescription != inputRequest.Description)
+                {
+                    originalValues["MenuDescription"] = new List<string> { existingMenu.MenuDescription, inputRequest.Description };
+                }
+                if (existingMenu.Price != inputRequest.Price)
+                {
+                    originalValues["Price"] = new List<string> { existingMenu.Price.ToString(), inputRequest.Price.ToString() };
+                }
+
+                // Update the entity
+                existingMenu.MenuName = inputRequest.Name;
+                existingMenu.MenuDescription = inputRequest.Description;
+                existingMenu.Price = inputRequest.Price;
+
+                // Save changes to entity
+                menuRepository.UpdateMenu(existingMenu);
+
+                // Save changes to logs
+                var logs = CreateLogMenu(userId, existingMenu, AppConstants.LogTypes.LogUpdate, originalValues);
+                menuRepository.AddLogList(logs);
+
+                return AppConstants.CrudStatusCodes.Success;
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, ex.Message);
+                throw;
+            }
+            finally
+            {
+                uow.Dispose();
+            }
+        }
+
         public bool CheckMenuRequestInput(MenuRequestViewModel inputRequest)
         {
             if (inputRequest == null)
@@ -156,9 +226,16 @@ namespace ASI.Basecode.Services.Services
             }
             else
             {
-                var checkInput = menuRepository.CheckDocumentRequestInput(inputRequest.ID);
-
-                return checkInput;
+                // For updates, we need to check if the ID is valid (not 0)
+                if (inputRequest.ID > 0)
+                {
+                    return true; // Valid for updates
+                }
+                else
+                {
+                    var checkInput = menuRepository.CheckDocumentRequestInput(inputRequest.ID);
+                    return checkInput;
+                }
             }
         }
 

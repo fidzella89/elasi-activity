@@ -7,6 +7,8 @@ namespace ASI.Basecode.Data.Interfaces
     {
         public IEnumerable<Menu> GetAllMenu();
 
+        public Menu GetMenuById(int id);
+
         public IEnumerable<Menu> GetRecordsByIds(IEnumerable<int> ids);
 
         public void DeleteDocument(Menu entity);
@@ -18,5 +20,7 @@ namespace ASI.Basecode.Data.Interfaces
         public bool CheckDocumentRequestInput(int id);
 
         public IEnumerable<int> AddLogList(List<LogMenu> entities);
+
+        public void UpdateMenu(Menu entity);
     }
 }

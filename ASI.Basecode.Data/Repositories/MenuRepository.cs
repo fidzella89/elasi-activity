@@ -21,6 +21,11 @@ namespace ASI.Basecode.Data.Repositories
             return this.GetDbSet<Menu>().Where(x => !x.IsDeleted).ToList();
         }
 
+        public Menu GetMenuById(int id)
+        {
+            return this.GetDbSet<Menu>().FirstOrDefault(x => x.MenuID == id && !x.IsDeleted);
+        }
+
         public IEnumerable<Menu> GetRecordsByIds(IEnumerable<int> ids)
         {
             return this.GetDbSet<Menu>().Where(x => ids.Contains(x.MenuID)).ToList();
@@ -91,6 +96,28 @@ namespace ASI.Basecode.Data.Repositories
                     UnitOfWork.SaveChanges();
                     transaction.Commit();
                     return entities.Select(e => e.LogMenuID).ToArray();
+                }
+                catch
+                {
+                    transaction.Rollback();
+                    throw;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Updates a Menu record.
+        /// </summary>
+        /// <param name="entity">The Menu entity to be updated.</param>
+        public void UpdateMenu(Menu entity)
+        {
+            using (var transaction = UnitOfWork.CreateTransaction())
+            {
+                try
+                {
+                    this.GetDbSet<Menu>().Update(entity);
+                    UnitOfWork.SaveChanges();
+                    transaction.Commit();
                 }
                 catch
                 {
